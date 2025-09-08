@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CSS Positions — Interactive Demo</title>
+  <style>
+    :root{ --accent:#6c5ce7; --muted:#6b7280; --bg:#f8fafc }
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#ffffff,var(--bg));color:#0f172a;padding:24px}
+
+    header{display:flex;gap:16px;align-items:center}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+
+    .wrap{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+
+    .controls{background:#fff;border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+    .controls h3{margin:0 0 8px;font-size:14px}
+    .buttons{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    button{border:0;padding:8px 10px;border-radius:8px;background:#eef2ff;color:var(--accent);cursor:pointer}
+    button.active{background:var(--accent);color:white}
+    label.row{display:flex;gap:8px;align-items:center;margin:6px 0}
+    input[type=range]{width:100%}
+
+    .stage{background:linear-gradient(180deg,#fbfdff,#ffffff);min-height:420px;border-radius:12px;padding:18px;position:relative;overflow:auto}
+
+    /* demo elements */
+    .demo-area{height:360px;border:2px dashed rgba(15,23,42,0.06);border-radius:8px;padding:12px;position:relative;background:linear-gradient(180deg,#ffffff, #fbfbff)}
+
+    .guide{position:absolute;right:16px;top:16px;background:#fff;border-radius:8px;padding:10px;font-size:12px;color:var(--muted);box-shadow:0 6px 18px rgba(16,24,40,0.06)}
+
+    .box{width:120px;height:80px;background:#ffd166;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#1b1b1b}
+    .box.small{width:80px;height:44px}
+
+    /* help text */
+    .notes{margin-top:12px;font-size:13px;color:var(--muted)}
+
+    footer{margin-top:18px;font-size:13px;color:var(--muted)}
+
+    @media (max-width:880px){.wrap{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CSS Positions — Interactive Demo</h1>
+      <p class="lead">Switch between <strong>static</strong>, <strong>relative</strong>, <strong>absolute</strong>, <strong>fixed</strong>, and <strong>sticky</strong> to see how they behave.</p>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <aside class="controls">
+      <h3>Choose position</h3>
+      <div class="buttons" role="tablist">
+        <button data-pos="static" class="active">static</button>
+        <button data-pos="relative">relative</button>
+        <button data-pos="absolute">absolute</button>
+        <button data-pos="fixed">fixed</button>
+        <button data-pos="sticky">sticky</button>
+      </div>
+
+      <h3>Offset values (top / left)</h3>
+      <label class="row">Top <input id="topRange" type="range" min="-200" max="400" value="20"> <span id="topVal">20px</span></label>
+      <label class="row">Left <input id="leftRange" type="range" min="-200" max="400" value="20"> <span id="leftVal">20px</span></label>
+
+      <h3>Extra</h3>
+      <label class="row"><input id="showHelper" type="checkbox" checked> Show position helper overlay</label>
+
+      <div class="notes">
+        <strong>Notes:</strong>
+        <ul>
+          <li><strong>static</strong>: default document flow — offsets have no effect.</li>
+          <li><strong>relative</strong>: moves relative to its normal spot; space still preserved.</li>
+          <li><strong>absolute</strong>: removed from flow and positioned relative to the nearest positioned ancestor.</li>
+          <li><strong>fixed</strong>: positioned relative to viewport; stays on screen when scrolling.</li>
+          <li><strong>sticky</strong>: acts like static until scrolled to offset, then sticks (requires a scrollable container).</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main>
+      <section class="stage">
+        <div class="guide">Try changing the position and offsets. Scroll the stage to test <em>sticky</em>.</div>
+
+        <div class="demo-area" id="demoArea">
+          <div style="position:absolute;left:8px;top:8px;font-size:12px;color:var(--muted)">Ancestor box (positioned)</div>
+
+          <!-- a positioned ancestor to show absolute behavior -->
+          <div id="ancestor" style="position:relative;height:320px;border-radius:8px;padding:12px;">
+
+            <!-- the box whose position we change -->
+            <div id="demoBox" class="box">Box</div>
+
+            <!-- some extra content to make area scrollable -->
+            <div style="margin-top:18px;font-size:13px;color:var(--muted)">
+              <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Reprehenderit, dolores.</p>
+              <p>Keep scrolling to test <strong>sticky</strong> — it will become fixed when you reach the offset.</p>
+              <p style="height:480px"></p>
+            </div>
+
+          </div>
+        </div>
+
+        <footer>
+          Tip: Open developer tools to inspect computed position and offsets.
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll('.controls button');
+    const demoBox = document.getElementById('demoBox');
+    const topRange = document.getElementById('topRange');
+    const leftRange = document.getElementById('leftRange');
+    const topVal = document.getElementById('topVal');
+    const leftVal = document.getElementById('leftVal');
+    const showHelper = document.getElementById('showHelper');
+    const demoArea = document.getElementById('demoArea');
+
+    let current = 'static';
+
+    function setActiveButton(pos){
+      buttons.forEach(b=>b.classList.toggle('active', b.dataset.pos===pos));
+    }
+
+    function applyPosition(pos){
+      current = pos;
+      setActiveButton(pos);
+      demoBox.style.position = pos;
+
+      // reset transform-based positioning for clarity
+      demoBox.style.top = topRange.value + 'px';
+      demoBox.style.left = leftRange.value + 'px';
+
+      // special handling for sticky: give it a top value and remove if not sticky
+      if(pos === 'sticky'){
+        // sticky needs a threshold in a scrollable ancestor. We'll stick to top: 8px
+        demoBox.style.top = '8px';
+        demoBox.style.left = leftRange.value + 'px';
+      }
+
+      // when position is static, offsets have no effect
+      if(pos === 'static'){
+        demoBox.style.top = 'auto';
+        demoBox.style.left = 'auto';
+      }
+    }
+
+    buttons.forEach(btn=>{
+      btn.addEventListener('click', ()=> applyPosition(btn.dataset.pos));
+    });
+
+    topRange.addEventListener('input', ()=>{
+      topVal.textContent = topRange.value + 'px';
+      if(current !== 'static' && current !== 'sticky') demoBox.style.top = topRange.value + 'px';
+    });
+    leftRange.addEventListener('input', ()=>{
+      leftVal.textContent = leftRange.value + 'px';
+      if(current !== 'static') demoBox.style.left = leftRange.value + 'px';
+    });
+
+    showHelper.addEventListener('change', ()=>{
+      demoArea.style.border = showHelper.checked ? '2px dashed rgba(15,23,42,0.06)' : 'none';
+    });
+
+    // initialize
+    applyPosition('static');
+  </script>
+</body>
+</html>
